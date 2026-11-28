@@ -6,6 +6,8 @@ par deploy ke liye ready hai — koi Node-only API use nahi hui.
 
 ## Routes / API
 
+**Full integration guide:** [Scraper API documentation](docs/API.md) — architecture, endpoint parameters, schemas, examples, errors, deployment, and operations.
+
 | Endpoint | Description |
 |---|---|
 | `GET /` | Index page (endpoint list) |
@@ -39,7 +41,7 @@ Single-file posts (`links.modpro.blog/archives/<id>`) seedhi server buttons dete
 ## Localhost testing
 
 ```bash
-npm test          # 19 offline tests (saved fixtures par)
+npm test          # 21 offline tests (saved fixtures par)
 npm run dev       # mock fixtures (9081) + API (8787) ek saath
 ```
 
