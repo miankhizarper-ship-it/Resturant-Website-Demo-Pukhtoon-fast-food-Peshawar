@@ -60,7 +60,7 @@
     loadAd(socialUrl, 'movia-socialbar-ad', { 'data-cfasync': 'false' });
     if (slot) {
       slot.innerHTML = '';
-      loadAd(nativeUrl, 'movia-native-ad', { async: 'async', 'data-cfasync': 'false' });
+      loadAd(nativeUrl, 'movia-native-ad', { async: 'async', fetchpriority: 'high', 'data-cfasync': 'false' });
     }
   }
   refreshAds();
