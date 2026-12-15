@@ -2,6 +2,10 @@ name = "moviesmod-scraper"
 main = "src/worker.js"
 compatibility_date = "2026-11-21"
 
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
 # No secrets needed. Optional vars:
 # [vars]
 # SCRAPER_MAX_HOPS = "8"

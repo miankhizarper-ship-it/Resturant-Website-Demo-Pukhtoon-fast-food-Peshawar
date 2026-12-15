@@ -129,6 +129,16 @@ Tests saved fixtures ke khilaf run hote hain. Expected result: tamam tests pass 
 - **Live request `502` deti hai:** yeh upstream/network issue ho sakta hai. Local development ke liye `npm run dev` fixture mode use karein.
 - **PowerShell mein URL par `&` issue:** URL ko single quotes mein rakhein; nested source URL ke liye `curl.exe -G ... --data-urlencode` use karein.
 
-## 7) API docs
+## 7) Worker se ZIP download
+
+Worker deploy hone ke baad ZIP is URL se download ki ja sakti hai:
+
+```text
+https://<worker-domain>/download/moviesmod-scraper.zip
+```
+
+Misal: `https://moviesmod-scraper.example.workers.dev/download/moviesmod-scraper.zip`. `wrangler.toml` mein `public/` static asset binding configured hai; Worker isi folder se ZIP ko attachment ke taur par bhejta hai.
+
+## 8) API docs
 
 Endpoints, parameters, JSON response formats, architecture, client examples aur deployment details ke liye [`API.md`](API.md) dekhein.
