@@ -131,13 +131,14 @@ Tests saved fixtures ke khilaf run hote hain. Expected result: tamam tests pass 
 
 ## 7) Worker se ZIP download
 
-Worker deploy hone ke baad ZIP is URL se download ki ja sakti hai:
+Worker deploy hone ke baad dono ZIPs download ki ja sakti hain:
 
 ```text
-https://<worker-domain>/download/moviesmod-scraper.zip
+Scraper API source: https://<worker-domain>/download/moviesmod-scraper.zip
+Movia PHP website:  https://<worker-domain>/download/movia.zip
 ```
 
-Misal: `https://moviesmod-scraper.example.workers.dev/download/moviesmod-scraper.zip`. `wrangler.toml` mein `public/` static asset binding configured hai; Worker isi folder se ZIP ko attachment ke taur par bhejta hai.
+Misal: `https://moviesmod-scraper.example.workers.dev/download/movia.zip`. `wrangler.toml` mein `public/` static asset binding configured hai; Worker ZIP ko attachment ke taur par bhejta hai. Website ZIP ko InfinityFree par use karne ke liye extract karke uske contents `htdocs` mein upload karein.
 
 ## 8) API docs
 

@@ -143,24 +143,26 @@ test('e2e 404 for unknown route', async () => {
   assert.equal(status, 404);
 });
 
-test('worker serves scraper ZIP as an attachment', async () => {
-  let requestedAsset;
-  const response = await worker.fetch(
-    new Request('https://api.test/download/moviesmod-scraper.zip'),
-    {
-      ASSETS: {
-        fetch: async (request) => {
-          requestedAsset = new URL(request.url).pathname;
-          return new Response('zip-content', {
-            headers: { 'content-type': 'application/octet-stream' },
-          });
+test('worker serves project ZIPs as attachments', async () => {
+  for (const filename of ['moviesmod-scraper.zip', 'movia.zip']) {
+    let requestedAsset;
+    const response = await worker.fetch(
+      new Request(`https://api.test/download/${filename}`),
+      {
+        ASSETS: {
+          fetch: async (request) => {
+            requestedAsset = new URL(request.url).pathname;
+            return new Response('zip-content', {
+              headers: { 'content-type': 'application/octet-stream' },
+            });
+          },
         },
-      },
-    }
-  );
-  assert.equal(response.status, 200);
-  assert.equal(requestedAsset, '/moviesmod-scraper.zip');
-  assert.equal(response.headers.get('content-type'), 'application/zip');
-  assert.match(response.headers.get('content-disposition'), /attachment; filename="moviesmod-scraper\.zip"/);
-  assert.equal(await response.text(), 'zip-content');
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(requestedAsset, `/${filename}`);
+    assert.equal(response.headers.get('content-type'), 'application/zip');
+    assert.equal(response.headers.get('content-disposition'), `attachment; filename="${filename}"`);
+    assert.equal(await response.text(), 'zip-content');
+  }
 });

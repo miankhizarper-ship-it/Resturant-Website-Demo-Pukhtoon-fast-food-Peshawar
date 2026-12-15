@@ -8,7 +8,7 @@ par deploy ke liye ready hai — koi Node-only API use nahi hui.
 
 **Documentation:** [Complete API guide](docs/API.md) · [Local run guide (Urdu)](docs/LOCAL-RUN-HI.md)
 
-**Download scraper ZIP from deployed Worker:** `https://<worker-domain>/download/moviesmod-scraper.zip`
+**Worker downloads:** [Scraper ZIP](https://<worker-domain>/download/moviesmod-scraper.zip) · [Movia website ZIP](https://<worker-domain>/download/movia.zip)
 
 | Endpoint | Description |
 |---|---|
