@@ -35,8 +35,10 @@ require __DIR__ . '/includes/header.php';
         <?php endif; ?>
       </div>
       <div class="hero-info">
-        <span class="badge-accent"><i class="bi bi-fire me-1"></i>Latest release</span>
+        <p class="hero-eyebrow"><span class="live-dot"></span> FEATURED TITLE</p>
+        <span class="badge-accent"><i class="bi bi-stars me-1"></i>Now showing</span>
         <h1><?= e($hero['title'] ?? '') ?></h1>
+        <p class="hero-intro">Discover the story, explore available formats, and find your next watch.</p>
         <?php if (!empty($hero['date'])): ?>
           <p class="hero-meta"><i class="bi bi-calendar3 me-1"></i><?= e($hero['date']) ?></p>
         <?php endif; ?>
