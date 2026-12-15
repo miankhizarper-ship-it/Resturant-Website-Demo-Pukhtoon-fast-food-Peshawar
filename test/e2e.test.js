@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 import { handleRequest } from '../src/router.js';
+import worker from '../src/worker.js';
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
 const { route } = await import('../mock/route.js');
@@ -140,4 +141,26 @@ test('e2e index page', async () => {
 test('e2e 404 for unknown route', async () => {
   const { status } = await get('/api/nope');
   assert.equal(status, 404);
+});
+
+test('worker serves scraper ZIP as an attachment', async () => {
+  let requestedAsset;
+  const response = await worker.fetch(
+    new Request('https://api.test/download/moviesmod-scraper.zip'),
+    {
+      ASSETS: {
+        fetch: async (request) => {
+          requestedAsset = new URL(request.url).pathname;
+          return new Response('zip-content', {
+            headers: { 'content-type': 'application/octet-stream' },
+          });
+        },
+      },
+    }
+  );
+  assert.equal(response.status, 200);
+  assert.equal(requestedAsset, '/moviesmod-scraper.zip');
+  assert.equal(response.headers.get('content-type'), 'application/zip');
+  assert.match(response.headers.get('content-disposition'), /attachment; filename="moviesmod-scraper\.zip"/);
+  assert.equal(await response.text(), 'zip-content');
 });
