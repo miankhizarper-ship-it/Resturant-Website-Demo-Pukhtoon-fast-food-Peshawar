@@ -44,7 +44,7 @@ require __DIR__ . '/includes/header.php';
         <button class="btn btn-accent btn-lg" type="submit">Search</button>
       </div>
     </form>
-    <div class="search-hints mt-3">
+    <div class="search-hints mt-3" id="popularSearchHints">
       <span class="text-muted small me-2">Popular:</span>
       <?php foreach (['one', 'hindi', 'hollywood', '720p', 'season 1'] as $hint): ?>
         <a class="badge-hint" href="search.php?q=<?= urlencode($hint) ?>"><?= e($hint) ?></a>

@@ -99,14 +99,57 @@
    *   2) worker directly from the browser (CORS: *; works when the host
    *      blocks PHP outbound but the visitor's browser is fine)
    */
-  async function callApi(endpoint, params, timeoutMs, signal) {
+  var CACHE_KEY = 'movia-api-cache-v1';
+  var CACHE_TTL = { home: 10 * 60 * 1000, search: 6 * 60 * 60 * 1000, explore: 15 * 60 * 1000, detail: 60 * 60 * 1000 };
+
+  function cacheRead(endpoint, params) {
+    try {
+      var all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+      var key = endpoint + ':' + JSON.stringify(Object.keys(params).sort().reduce(function (o, k) { o[k] = params[k]; return o; }, {}));
+      var entry = all[key];
+      if (entry && Date.now() - entry.time < (CACHE_TTL[endpoint] || 0)) return entry.data;
+    } catch (e) { /* storage can be disabled or full */ }
+    return null;
+  }
+
+  function cacheWrite(endpoint, params, data) {
+    if (!CACHE_TTL[endpoint]) return;
+    try {
+      var all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+      var key = endpoint + ':' + JSON.stringify(Object.keys(params).sort().reduce(function (o, k) { o[k] = params[k]; return o; }, {}));
+      all[key] = { time: Date.now(), data: data };
+      var keys = Object.keys(all).sort(function (a, b) { return all[a].time - all[b].time; });
+      while (keys.length > 18) delete all[keys.shift()];
+      localStorage.setItem(CACHE_KEY, JSON.stringify(all));
+    } catch (e) { /* best-effort cache only */ }
+  }
+
+  async function callApi(endpoint, params, timeoutMs, signal, preferDirect) {
     params = Object.assign({}, params || {});
+    var cached = cacheRead(endpoint, params);
+    if (cached) return cached;
     var lastErr = null;
 
-    // 1) server proxy
+    // The homepage uses the worker directly first so a slow PHP/DNS proxy
+    // cannot hold back its immediate skeleton UI.
+    if (preferDirect && API) {
+      try {
+        var directQs = new URLSearchParams(params).toString();
+        var directData = await fetchJson(API + '/api/' + endpoint + (directQs ? '?' + directQs : ''), timeoutMs, signal);
+        cacheWrite(endpoint, params, directData);
+        return directData;
+      } catch (directErr) {
+        if (directErr.name === 'AbortError') throw directErr;
+        lastErr = directErr;
+      }
+    }
+
+    // 1) server proxy (or fallback when direct worker is unavailable)
     try {
       var qs = new URLSearchParams(Object.assign({ endpoint: endpoint }, params)).toString();
-      return await fetchJson('api.php?' + qs, timeoutMs, signal);
+      var proxyData = await fetchJson('api.php?' + qs, timeoutMs, signal);
+      cacheWrite(endpoint, params, proxyData);
+      return proxyData;
     } catch (e) {
       if (e.name === 'AbortError') throw e;           // user cancelled — don't retry
       // Only retry when the proxy itself looks broken (validation errors and
@@ -123,7 +166,9 @@
     if (API) {
       try {
         var dqs = new URLSearchParams(params).toString();
-        return await fetchJson(API + '/api/' + endpoint + (dqs ? '?' + dqs : ''), timeoutMs, signal);
+        var fallbackData = await fetchJson(API + '/api/' + endpoint + (dqs ? '?' + dqs : ''), timeoutMs, signal);
+        cacheWrite(endpoint, params, fallbackData);
+        return fallbackData;
       } catch (e2) {
         if (e2.name === 'AbortError') throw e2;
         // Both paths failed — surface both causes (helps debug hosts that
@@ -140,13 +185,13 @@
     throw lastErr || new Error('API not configured.');
   }
 
-  function cardHtml(item) {
+  function cardHtml(item, prioritize) {
     var slug = item.slug || '';
     var title = item.title || '';
     var img = item.image || '';
     var href = 'detail.php?id=' + encodeURIComponent(slug);
     var poster = img
-      ? '<img src="' + esc(img) + '" alt="' + esc(title) + '" loading="lazy" decoding="async">'
+      ? '<img src="' + esc(img) + '" alt="' + esc(title) + '" loading="' + (prioritize ? 'eager' : 'lazy') + '" fetchpriority="' + (prioritize ? 'high' : 'low') + '" decoding="async">'
       : '<div class="poster-fallback"><i class="bi bi-film"></i></div>';
     var meta = item.date
       ? '<p class="card-meta"><i class="bi bi-calendar3"></i> ' + esc(item.date) + '</p>' : '';
@@ -160,6 +205,69 @@
   }
 
   var GRID_CLASS = 'row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-3 g-md-4';
+
+  function skeletonColumnHtml() {
+    return '<div class="col home-stagger-skeleton"><div class="movie-card skeleton-card"><div class="poster shimmer"></div><div class="card-body"><div class="skeleton shimmer sk-line w-75"></div><div class="skeleton shimmer sk-line w-50 mt-2"></div></div></div></div>';
+  }
+
+  function bindImageFallbacks(root) {
+    $$('img', root).forEach(function (img) {
+      img.addEventListener('error', function () {
+        var poster = img.closest('.poster, .hero-poster');
+        if (!poster || poster.querySelector('.poster-fallback')) return;
+        var fallback = document.createElement('div');
+        fallback.className = 'poster-fallback';
+        fallback.innerHTML = '<i class="bi bi-film" aria-hidden="true"></i>';
+        poster.insertBefore(fallback, img);
+        img.remove();
+      }, { once: true });
+    });
+  }
+
+  function renderHomeFeature(item) {
+    if (!item) return '';
+    var image = item.image || '';
+    var title = item.title || 'Featured title';
+    return '<section class="hero-section"><div class="hero-backdrop"' + (image ? ' style="background-image:url(&quot;' + esc(image) + '&quot;)"' : '') + '></div>' +
+      '<div class="container hero-inner"><div class="hero-card glass"><div class="hero-poster">' +
+      (image ? '<img src="' + esc(image) + '" alt="' + esc(title) + '" loading="eager" fetchpriority="high" decoding="async">' : '<div class="poster-fallback"><i class="bi bi-film"></i></div>') +
+      '</div><div class="hero-info"><p class="hero-eyebrow"><span class="live-dot"></span> FEATURED TITLE</p><span class="badge-accent"><i class="bi bi-stars me-1"></i>Now showing</span><h2>' + esc(title) + '</h2>' +
+      (item.date ? '<p class="hero-meta"><i class="bi bi-calendar3 me-1"></i>' + esc(item.date) + '</p>' : '') +
+      '<p class="hero-intro">Discover the story, explore available formats, and find your next watch.</p><div class="hero-actions"><a class="btn btn-accent btn-lg" href="detail.php?id=' + encodeURIComponent(item.slug || '') + '"><i class="bi bi-arrow-right-circle me-1"></i> View details</a></div></div></div></div></section>';
+  }
+
+  function recordSearch(query) {
+    query = String(query || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+    if (query.length < 2) return;
+    try {
+      var key = 'movia-popular-searches-v1';
+      var history = JSON.parse(localStorage.getItem(key) || '[]');
+      var normalized = query.toLowerCase();
+      var item = history.find(function (entry) { return entry.query.toLowerCase() === normalized; });
+      if (item) { item.count++; item.query = query; item.time = Date.now(); }
+      else history.push({ query: query, count: 1, time: Date.now() });
+      history.sort(function (a, b) { return b.count - a.count || b.time - a.time; });
+      localStorage.setItem(key, JSON.stringify(history.slice(0, 8)));
+    } catch (e) { /* local search history is optional */ }
+  }
+
+  $$('form[action="search.php"]').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      var input = form.querySelector('[name="q"]');
+      if (input) recordSearch(input.value);
+    });
+  });
+
+  (function renderPopularSearches() {
+    var host = $('#popularSearchHints');
+    if (!host) return;
+    try {
+      var history = JSON.parse(localStorage.getItem('movia-popular-searches-v1') || '[]');
+      if (history.length) host.innerHTML = '<span class="text-muted small me-2">Your popular searches:</span>' + history.slice(0, 5).map(function (item) {
+        return '<a class="badge-hint" href="search.php?q=' + encodeURIComponent(item.query) + '">' + esc(item.query) + '</a>';
+      }).join('');
+    } catch (e) { /* show static hints if storage is unavailable */ }
+  })();
 
   /* ---------------- live search suggestions ---------------- */
 
@@ -424,6 +532,92 @@
       '<h1 class="detail-title">' + esc(d.title || '') + '</h1>' + date + chips + imdbBox + desc + dlPanel +
       '</div></div>' + related;
   }
+
+  (function initProgressiveHome() {
+    var loading = $('#homeLoadingGrid');
+    var host = $('#homeGridHost');
+    if (!loading || !host) return;
+    var feature = $('#homeFeature');
+    var errorHost = $('#homeError');
+    var loadMoreWrap = $('#homeLoadMore');
+    var loadMoreBtn = $('#homeLoadMoreBtn');
+    var page = parseInt(host.dataset.page, 10) || 1;
+    var busy = false;
+
+    function wait(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+    async function displayPage(data, currentPage) {
+      var items = Array.isArray(data.items) ? data.items.slice() : [];
+      if (currentPage === 1 && items.length) feature.innerHTML = renderHomeFeature(items.shift());
+      if (!items.length && currentPage === 1) {
+        loading.hidden = true;
+        host.hidden = false;
+        host.innerHTML = '<div class="empty-state glass"><i class="bi bi-inbox"></i><p>No titles are available right now.</p><a class="btn btn-outline-light btn-sm" href="explore.php?path=%2Fmovies%2F">Explore titles</a></div>';
+        loadMoreWrap.hidden = true;
+        return;
+      }
+      host.hidden = false;
+      var row = document.createElement('div');
+      row.className = GRID_CLASS + ' home-grid-row';
+      host.appendChild(row);
+      var nextIndex = 0;
+      var batchNumber = 0;
+      while (nextIndex < items.length) {
+        var batch = items.slice(nextIndex, nextIndex + 8);
+        var placeholders = $$('.home-stagger-skeleton', row);
+        placeholders.forEach(function (node) { node.remove(); });
+        var fragment = document.createElement('div');
+        fragment.innerHTML = batch.map(function (item, i) { return cardHtml(item, batchNumber === 0 && i < 4); }).join('');
+        while (fragment.firstElementChild) row.appendChild(fragment.firstElementChild);
+        bindImageFallbacks(row);
+        nextIndex += batch.length;
+        batchNumber++;
+        var pending = Math.min(8, items.length - nextIndex);
+        for (var sk = 0; sk < pending; sk++) row.insertAdjacentHTML('beforeend', skeletonColumnHtml());
+        if (nextIndex < items.length) await wait(1000);
+      }
+      $$('.home-stagger-skeleton', row).forEach(function (node) { node.remove(); });
+      loading.hidden = true;
+      var hasNext = !!(data.pagination && data.pagination.next);
+      loadMoreWrap.hidden = !hasNext;
+      if (loadMoreBtn) {
+        loadMoreBtn.disabled = false;
+        loadMoreBtn.innerHTML = '<i class="bi bi-plus-circle me-1"></i> Load more';
+        loadMoreBtn.dataset.nextPage = String(currentPage + 1);
+      }
+      var pager = $('#homePagination');
+      if (pager) pager.innerHTML = '';
+    }
+
+    async function loadPage(targetPage, append) {
+      if (busy) return;
+      busy = true;
+      if (append && loadMoreBtn) {
+        loadMoreBtn.disabled = true;
+        loadMoreBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Loading titles';
+      }
+      try {
+        var data = await callApi('home', { page: targetPage }, 30000, null, targetPage === 1);
+        if (!append) {
+          if (feature) feature.innerHTML = '';
+          host.innerHTML = '';
+        }
+        await displayPage(data, targetPage);
+        page = targetPage;
+        errorHost.hidden = true;
+      } catch (err) {
+        loading.hidden = true;
+        errorHost.hidden = false;
+        errorHost.innerHTML = '<div class="alert alert-danger glass-alert d-flex align-items-center justify-content-between flex-wrap gap-2" role="alert"><span><i class="bi bi-exclamation-triangle me-2"></i>Server error. Please refresh and try again.</span><button class="btn btn-sm btn-outline-light" type="button" onclick="window.location.reload()">Refresh</button></div>';
+        if (append && loadMoreBtn) loadMoreBtn.disabled = false;
+      } finally { busy = false; }
+    }
+
+    if (loadMoreBtn) loadMoreBtn.addEventListener('click', function () {
+      loadPage(parseInt(loadMoreBtn.dataset.nextPage, 10) || page + 1, true);
+    });
+    loadPage(page, false);
+  })();
 
   (function initServerFallback() {
     var host = $('#jsFallback');
