@@ -24,6 +24,12 @@ Modern, responsive movie/series website (HTML + CSS + JS + PHP) powered by the
 | `debug.php` | Connectivity diagnostics (open when pages show errors) |
 | `404.php` | Custom not-found page |
 
+## Progressive homepage and browser cache
+
+The homepage returns its skeleton immediately while the browser fetches the first API page. Titles are revealed in batches of eight, with a one-second stagger between batches and animated skeleton cards in the meantime. The first poster images are prioritized; remaining posters load lazily and use the browser's normal image cache.
+
+Home, search, explore, and detail API responses are cached in browser `localStorage` (bounded to a small recent set with endpoint-specific expiry). Search suggestions/results can therefore reuse recent responses, and submitted search terms are saved locally to surface frequently used searches on the Search page. This is best-effort: private browsing or disabled storage will simply bypass the cache.
+
 ## Download flow
 
 Download buttons on the detail page are **plain links** (`<a href="…">`) to the

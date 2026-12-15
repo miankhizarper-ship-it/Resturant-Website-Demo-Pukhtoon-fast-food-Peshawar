@@ -17,6 +17,9 @@ $siteName = SITE_NAME;
 <meta name="theme-color" content="#0b0f1a">
 <title><?= e($pageTitle) ?><?= $pageTitle !== $siteName ? ' — ' . e($siteName) : '' ?></title>
 <meta name="description" content="<?= e(SITE_TAGLINE) ?>">
+<link rel="preconnect" href="<?= e(rtrim(API_BASE, '/')) ?>" crossorigin>
+<link rel="preconnect" href="https://moviesmod.fi" crossorigin>
+<link rel="dns-prefetch" href="//moviesmod.fi">
 <link rel="icon" href="data:image/svg+xml,<?= rawurlencode(movia_logo_svg('fav')) ?>">
 <link rel="stylesheet" href="assets/css/bootstrap.min.css">
 <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
