@@ -54,7 +54,8 @@ $siteName = SITE_NAME;
 
 <a class="skip-link" href="#main">Skip to content</a>
 
-<nav class="navbar navbar-expand-lg sticky-top movia-nav" id="topNav">
+<header class="site-header">
+<nav class="navbar navbar-expand-lg sticky-top movia-nav" id="topNav" aria-label="Main navigation">
   <div class="container">
     <a class="navbar-brand" href="index.php">
       <span class="brand-mark"><?= movia_logo_svg('nav') ?></span>
@@ -66,9 +67,9 @@ $siteName = SITE_NAME;
     </button>
     <div class="collapse navbar-collapse" id="navMenu">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item"><a class="nav-link<?= $activeNav === 'home' ? ' active' : '' ?>" href="index.php"><i class="bi bi-house-door me-1"></i>Home</a></li>
+        <li class="nav-item"><a class="nav-link<?= $activeNav === 'home' ? ' active' : '' ?>" href="index.php"<?= $activeNav === 'home' ? ' aria-current="page"' : '' ?>><i class="bi bi-house-door me-1"></i>Home</a></li>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <a class="nav-link dropdown-toggle<?= $activeNav === 'explore' ? ' active' : '' ?>" href="explore.php?path=<?= urlencode('/movies/hollywood/') ?>" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-grid me-1"></i>Explore
           </a>
           <ul class="dropdown-menu dropdown-menu-dark">
@@ -90,5 +91,6 @@ $siteName = SITE_NAME;
     </div>
   </div>
 </nav>
+</header>
 
 <main id="main">

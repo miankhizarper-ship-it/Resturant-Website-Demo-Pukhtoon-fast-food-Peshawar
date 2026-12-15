@@ -31,7 +31,9 @@ require __DIR__ . '/includes/header.php';
 
 <section class="container section-pad">
   <div class="search-hero glass">
-    <h1 class="display-6 fw-bold mb-3"><i class="bi bi-search text-accent me-2"></i>Search Movia</h1>
+    <span class="page-eyebrow">DISCOVER SOMETHING NEW</span>
+    <h1 class="display-6 fw-bold mb-3">Find your next watch</h1>
+    <p class="search-lede">Search movies and series by title, language, or quality.</p>
     <form action="search.php" method="get" class="row g-2 justify-content-center" role="search">
       <div class="col-sm-8 col-md-6">
         <input class="form-control form-control-lg" type="search" name="q" required
