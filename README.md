@@ -6,7 +6,7 @@ par deploy ke liye ready hai — koi Node-only API use nahi hui.
 
 ## Routes / API
 
-**Full integration guide:** [Scraper API documentation](docs/API.md) — architecture, endpoint parameters, schemas, examples, errors, deployment, and operations.
+**Documentation:** [Complete API guide](docs/API.md) · [Local run guide (Urdu)](docs/LOCAL-RUN-HI.md)
 
 | Endpoint | Description |
 |---|---|
